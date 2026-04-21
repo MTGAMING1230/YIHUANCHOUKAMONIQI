@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>异环 · 抽卡模拟器 | 限定池不歪 保底系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(145deg, #0a0c14 0%, #121624 100%);
+            font-family: 'Segoe UI', 'Poppins', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px 16px;
+        }
+
+        /* 主容器 */
+        .simulator-container {
+            max-width: 1400px;
+            width: 100%;
+            background: rgba(18, 22, 30, 0.65);
+            backdrop-filter: blur(2px);
+            border-radius: 2.5rem;
+            padding: 24px 28px 36px;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 215, 120, 0.2);
+            transition: all 0.2s;
+        }
+
+        /* 头部 */
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            margin-bottom: 28px;
+            border-bottom: 2px solid rgba(255, 200, 80, 0.3);
+            padding-bottom: 18px;
+        }
+
+        .title-section h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #FFE6B0, #FFB347);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: 2px;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .title-section p {
+            color: #9AA4BF;
+            font-size: 0.85rem;
+            margin-top: 6px;
+        }
+
+        .resources {
+            background: #0F111A;
+            border-radius: 48px;
+            padding: 8px 20px;
+            display: flex;
+            gap: 28px;
+            border: 1px solid #2A2E3F;
+        }
+
+        .res-item {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+        }
+
+        .res-label {
+            font-weight: 500;
+            color: #C0C9E8;
+        }
+
+        .res-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #FFD966;
+            font-family: monospace;
+        }
+
+        /* 卡池切换栏 */
+        .pool-tabs {
+            display: flex;
+            gap: 20px;
+            margin: 28px 0 20px 0;
+            background: #0C0F18;
+            padding: 6px;
+            border-radius: 60px;
+            width: fit-content;
+            border: 1px solid #2F3548;
+        }
+
+        .pool-btn {
+            padding: 10px 36px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            border: none;
+            background: transparent;
+            color: #8F98B3;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-family: inherit;
+        }
+
+        .pool-btn.active {
+            background: linear-gradient(110deg, #E6A017, #FFBF4A);
+            color: #0F111A;
+            box-shadow: 0 5px 12px rgba(230, 160, 23, 0.3);
+        }
+
+        .pool-desc {
+            margin-left: 8px;
+            margin-bottom: 18px;
+            font-size: 0.8rem;
+            color: #ABB3D1;
+            background: rgba(0,0,0,0.3);
+            display: inline-block;
+            padding: 4px 16px;
+            border-radius: 30px;
+        }
+
+        /* 抽卡区域 */
+        .draw-area {
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+            background: #0C0F1A;
+            border-radius: 32px;
+            padding: 18px 24px;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stat-card {
+            background: #161B26;
+            border-radius: 28px;
+            padding: 8px 20px;
+            min-width: 140px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: #6F7B9E;
+            letter-spacing: 1px;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #FFD966;
+            line-height: 1;
+        }
+
+        .stat-sub {
+            font-size: 0.7rem;
+            color: #9DA5C5;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+
+        .gacha-btn {
+            background: linear-gradient(120deg, #2B3042, #1E212F);
+            border: 1px solid #FFC96460;
+            color: #FFE5B4;
+            padding: 12px 28px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 48px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-family: inherit;
+        }
+
+        .gacha-btn:active {
+            transform: scale(0.96);
+        }
+
+        .gacha-btn.primary {
+            background: linear-gradient(120deg, #F0A132, #D87A0C);
+            border: none;
+            color: white;
+            box-shadow: 0 5px 14px rgba(216, 122, 12, 0.4);
+        }
+
+        .reset-btn {
+            background: #2C2F3E;
+            border-color: #5F6A8C;
+            color: #CCD6F0;
+        }
+
+        /* 卡片网格 */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 18px;
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 36px;
+            padding: 20px 18px;
+            min-height: 320px;
+            transition: all 0.2s;
+        }
+
+        .character-card {
+            background: linear-gradient(145deg, #1B212E, #11151F);
+            border-radius: 20px;
+            padding: 12px 8px;
+            text-align: center;
+            border: 1px solid rgba(255, 200, 100, 0.3);
+            transition: 0.1s ease;
+            animation: fadeInUp 0.25s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card-rarity {
+            font-size: 0.7rem;
+            font-weight: bold;
+            background: #2A2F42;
+            display: inline-block;
+            padding: 2px 12px;
+            border-radius: 30px;
+            margin-bottom: 10px;
+        }
+
+        .rarity-S {
+            background: linear-gradient(110deg, #E6B422, #FFD966);
+            color: #1C1F2C;
+        }
+
+        .rarity-A {
+            background: #7D5E9A;
+            color: #F2E6FF;
+        }
+
+        .card-name {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #F0EAD6;
+            margin: 8px 0 4px;
+        }
+
+        .card-type {
+            font-size: 0.7rem;
+            color: #9EABCE;
+        }
+
+        /* 抽卡记录 */
+        .history-section {
+            margin-top: 24px;
+            background: #0A0D14;
+            border-radius: 28px;
+            padding: 16px 20px;
+        }
+
+        .history-title {
+            font-weight: 600;
+            color: #D4DEFF;
+            margin-bottom: 12px;
+            font-size: 0.9rem;
+        }
+
+        .history-log {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            max-height: 100px;
+            overflow-y: auto;
+            padding: 6px 4px;
+        }
+
+        .log-item {
+            background: #202433;
+            padding: 4px 14px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #FFDD99;
+            border-left: 3px solid #FFB347;
+        }
+
+        .log-s {
+            background: #443A24;
+            border-left-color: #FFAA33;
+            color: #FFCF8A;
+        }
+
+        .footer-tip {
+            margin-top: 22px;
+            font-size: 0.7rem;
+            text-align: center;
+            color: #5A6685;
+        }
+
+        @media (max-width: 760px) {
+            .simulator-container {
+                padding: 18px;
+            }
+            .stats-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .button-group {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="simulator-container">
+    <div class="game-header">
+        <div class="title-section">
+            <h1>◇ 异环 · 启程抽卡模拟 ◇</h1>
+            <p>「限定卡池永不歪 · 70抽概率跃升 · 90抽硬保底」</p>
+        </div>
+        <div class="resources">
+            <div class="res-item"><span class="res-label">模拟抽卡券</span><span class="res-value" id="ticketCount">∞</span></div>
+        </div>
+    </div>
+
+    <!-- 卡池切换 -->
+    <div class="pool-tabs">
+        <button class="pool-btn active" data-pool="limited">✨ 限定UP池 · 娜娜莉</button>
+        <button class="pool-btn" data-pool="standard">🌀 常驻标准池</button>
+    </div>
+    <div class="pool-desc" id="poolDesc">⭐ 限定角色「娜娜莉」100%不歪 · 90抽必定获取S</div>
+
+    <!-- 数据统计面板 -->
+    <div class="stats-bar">
+        <div class="stat-card">
+            <div class="stat-label">当前累计抽数</div>
+            <div class="stat-number" id="pityCounter">0</div>
+            <div class="stat-sub">距离保底</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">S级综合概率</div>
+            <div class="stat-number" id="currentRate">1.88%</div>
+            <div class="stat-sub">第70抽后↑19%</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">⭐ S级获得数</div>
+            <div class="stat-number" id="sCount">0</div>
+        </div>
+        <div class="button-group">
+            <button class="gacha-btn primary" id="singleDraw">🎲 单次抽取</button>
+            <button class="gacha-btn primary" id="tenDraw">✨ 十连抽</button>
+            <button class="gacha-btn reset-btn" id="resetBtn">⟳ 重置数据</button>
+        </div>
+    </div>
+
+    <!-- 抽奖结果展示网格 -->
+    <div class="cards-grid" id="resultGrid">
+        <!-- 动态卡片会渲染到这里 -->
+        <div style="grid-column:1/-1; text-align:center; color:#6F7A9A; padding: 40px;">✨ 点击「抽取」开始你的异环之旅 ✨</div>
+    </div>
+
+    <!-- 抽卡历史记录 -->
+    <div class="history-section">
+        <div class="history-title">📜 抽卡履历 (最新10条)</div>
+        <div class="history-log" id="historyLog">
+            <span style="color:#4B5580;">— 暂无记录 —</span>
+        </div>
+    </div>
+    <div class="footer-tip">
+        🎯 限定池机制：90抽硬保底必得当期UP·娜娜莉 | 前70抽基础概率0.99%→71抽后提升至19.5% | 综合出货率1.88%
+    </div>
+</div>
+
+<script>
+    // ----------------------------- 异环 角色库 ---------------------------------
+    // 常驻池 S级角色 (五星)
+    const STANDARD_S_CHARS = [
+        { name: "娜娜莉", rarity: "S", type: "雷系·重力操控", desc: "限定池常驻可得? 但常驻池也可抽到" },
+        { name: "早雾", rarity: "S", type: "物理·辅助增伤", desc: "高机动契约宠物" },
+        { name: "零", rarity: "S", type: "光系·副C破盾", desc: "主角" },
+        { name: "薄荷", rarity: "S", type: "双刀·范围输出", desc: "高攻速主C" },
+        { name: "翳", rarity: "S", type: "狼人·黑水刺客", desc: "高机动压制" },
+        { name: "白藏", rarity: "S", type: "言灵使·近战连击", desc: "言灵领域" }
+    ];
+
+    // 常驻池 A级角色 (四星)
+    const STANDARD_A_CHARS = [
+        { name: "阿德勒", rarity: "A", type: "战术支援·护盾", desc: "拐杖/枪双形态" },
+        { name: "安魂曲", rarity: "A", type: "吞噬拟态", desc: "复制形态" },
+        { name: "浔", rarity: "A", type: "时间暂停", desc: "控制型" },
+        { name: "哈索尔", rarity: "A", type: "格斗机车", desc: "近战爆发" },
+        { name: "小吱", rarity: "A", type: "免费满命角色", desc: "开服福利" },
+        { name: "哈尼娅", rarity: "A", type: "强效辅助", desc: "公测预约赠送" }
+    ];
+
+    // 限定池专属角色 (当期UP: 娜娜莉)
+    const LIMITED_UP_S = { name: "娜娜莉", rarity: "S", type: "限定·雷系T0主C", desc: "双爆代言人，重力操控" };
+
+    // A级角色限定池跟常驻一致 (A级角色池通用)
+    const LIMITED_A_CHARS = [...STANDARD_A_CHARS];
+
+    // ----------------------------- 抽卡核心状态 ---------------------------------
+    let currentPool = "limited";     // "limited" 或 "standard"
+    let pityCount = 0;               // 当前累计抽取次数（未出S）
+    let totalSSummon = 0;            // 总共抽卡次数（仅展示，不参与重置保底？重置会重置全部）
+    let totalSCount = 0;             // 总共抽到的S角色数量（统计用）
+    let currentHistory = [];         // 存储抽卡记录字符串（最多10条）
+
+    // 保底硬上限 90抽
+    const HARD_PITY = 90;
+    // 软保底触发阈值 70抽
+    const SOFT_PITY_THRESHOLD = 70;
+
+    // 基础概率 (前70抽内 单抽出货率约0.99% -> 综合模型采用前70抽 0.99%  71抽后19.5%)
+    // 更精确模拟概率： 前70抽基础单抽概率 = 0.0099  (0.99%)，综合1.88%
+    const BASE_RATE_BEFORE_SOFT = 0.0099;   // 0.99%
+    const BOOST_RATE_AFTER_SOFT = 0.195;    // 19.5% 软保底概率（官方71抽后跃升至19.5%）
+    
+    // 辅助随机函数
+    function isSSummon() {
+        let currentRate;
+        if (pityCount >= SOFT_PITY_THRESHOLD) {
+            currentRate = BOOST_RATE_AFTER_SOFT;
+        } else {
+            currentRate = BASE_RATE_BEFORE_SOFT;
+        }
+        const rand = Math.random();
+        return rand < currentRate;
+    }
+
+    // 从数组中随机抽取一个元素
+    function randomItem(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    // 获取抽卡结果 (角色对象)
+    function performDraw() {
+        let gotS = false;
+        let resultChar = null;
+        
+        // 1. 先判断是否保底强行触发
+        if (pityCount + 1 >= HARD_PITY) {
+            gotS = true;
+        } else {
+            gotS = isSSummon();
+        }
+        
+        // 处理抽到的角色
+        if (gotS) {
+            // 抽到S级
+            if (currentPool === "limited") {
+                // 限定池永不歪 —— 必定是UP角色娜娜莉
+                resultChar = { ...LIMITED_UP_S };
+            } else {
+                // 常驻池随机S
+                resultChar = randomItem(STANDARD_S_CHARS);
+            }
+            // 重置保底计数器
+            pityCount = 0;
+            totalSCount++;
+        } else {
+            // 抽到A级角色 (无S)
+            if (currentPool === "limited") {
+                resultChar = randomItem(LIMITED_A_CHARS);
+            } else {
+                resultChar = randomItem(STANDARD_A_CHARS);
+            }
+            pityCount++;
+        }
+        totalSSummon++;
+        return resultChar;
+    }
+
+    // 执行单抽 & 更新UI
+    function singleDraw() {
+        const result = performDraw();
+        addLogEntry(result);
+        renderCards([result]);
+        updateStatsUI();
+        // 额外刷新概率提示
+        updateDynamicRateText();
+    }
+
+    // 十连抽
+    function tenDraw() {
+        const results = [];
+        for (let i = 0; i < 10; i++) {
+            const result = performDraw();
+            results.push(result);
+            addLogEntry(result);
+        }
+        renderCards(results);
+        updateStatsUI();
+        updateDynamicRateText();
+    }
+
+    // 添加抽卡记录
+    function addLogEntry(char) {
+        const rarityIcon = char.rarity === 'S' ? '⭐ S级' : '✦ A级';
+        const logMsg = `[${rarityIcon}] ${char.name} · ${char.type}`;
+        currentHistory.unshift(logMsg);
+        if (currentHistory.length > 10) currentHistory.pop();
+        renderHistoryLog();
+    }
+
+    // 渲染历史记录
+    function renderHistoryLog() {
+        const historyDiv = document.getElementById('historyLog');
+        if (currentHistory.length === 0) {
+            historyDiv.innerHTML = '<span style="color:#4B5580;">— 暂无记录 —</span>';
+            return;
+        }
+        historyDiv.innerHTML = currentHistory.map(log => {
+            const isS = log.includes('⭐ S级');
+            return `<div class="log-item ${isS ? 'log-s' : ''}">${log}</div>`;
+        }).join('');
+    }
+
+    // 渲染抽卡卡片 (传入本次抽出的多个角色)
+    function renderCards(charsArray) {
+        const grid = document.getElementById('resultGrid');
+        if (!charsArray.length) return;
+        const cardElements = charsArray.map(char => {
+            const rarityClass = char.rarity === 'S' ? 'rarity-S' : 'rarity-A';
+            return `
+                <div class="character-card">
+                    <div class="card-rarity ${rarityClass}">${char.rarity}级 · ${char.type.split('·')[0]}</div>
+                    <div class="card-name">${char.name}</div>
+                    <div class="card-type">${char.type}</div>
+                    <div style="font-size:0.6rem; margin-top:6px; color:#b7c0df;">✨ ${char.desc || '异环异能者'}</div>
+                </div>
+            `;
+        }).join('');
+        grid.innerHTML = cardElements;
+        // 如果数量不足，加个淡入效果就行了；所有卡片都动态展示，自动适应grid
+    }
+
+    // 刷新统计数据UI (保底、S总数等)
+    function updateStatsUI() {
+        document.getElementById('pityCounter').innerText = pityCount;
+        document.getElementById('sCount').innerText = totalSCount;
+        // 可选显示总抽数
+        const remainingToPity = HARD_PITY - pityCount;
+        const pitySub = document.querySelector('.stat-sub');
+        if (pitySub) pitySub.innerText = `距离保底 ${remainingToPity}抽`;
+        // 额外更新动态概率展示
+        updateDynamicRateText();
+    }
+
+    // 实时更新当前概率显示
+    function updateDynamicRateText() {
+        let rateDisplay;
+        if (pityCount >= SOFT_PITY_THRESHOLD) {
+            rateDisplay = `${(BOOST_RATE_AFTER_SOFT * 100).toFixed(1)}% (软保底已激活)`;
+        } else {
+            rateDisplay = `${(BASE_RATE_BEFORE_SOFT * 100).toFixed(2)}% ~ 综合1.88%`;
+        }
+        const rateSpan = document.getElementById('currentRate');
+        if (rateSpan) rateSpan.innerText = rateDisplay;
+    }
+
+    // 重置全部数据（保留卡池类型，重置统计）
+    function resetAll() {
+        pityCount = 0;
+        totalSSummon = 0;
+        totalSCount = 0;
+        currentHistory = [];
+        updateStatsUI();
+        renderHistoryLog();
+        document.getElementById('resultGrid').innerHTML = `<div style="grid-column:1/-1; text-align:center; color:#6F7A9A; padding: 40px;">✨ 数据已重置，继续你的抽卡之旅 ✨</div>`;
+        updateDynamicRateText();
+    }
+
+    // 切换卡池逻辑 (保底独立——根据游戏资料，限定池与常驻池共享保底计数？游戏设定是不同池子独立，但实际也有“共享保底但不继承下一期限定”？模拟器简化处理: 切换重置保底避免混乱，但更符合体验: 切换后不清累计抽数，但官方规则常驻和限定保底独立。本模拟器按各池独立计数，为了友好: 切换池子重置保底计数并弹提示)
+    function switchPool(poolType) {
+        if (poolType === currentPool) return;
+        currentPool = poolType;
+        // 切换卡池——根据《异环》规则限定池/常驻池保底独立，但模拟器为了方便切换时重置保底进度（避免越权）。设计更符合独立池子
+        pityCount = 0;
+        // 不清S总数，不清历史，只重置保底进度，让模拟器符合池子独立计数风格
+        const descEl = document.getElementById('poolDesc');
+        if (currentPool === 'limited') {
+            descEl.innerHTML = '🔥 限定UP·娜娜莉 | 永不歪池 | 90抽硬保底必得当期S级「娜娜莉」';
+            document.querySelector('.pool-btn[data-pool="limited"]').classList.add('active');
+            document.querySelector('.pool-btn[data-pool="standard"]').classList.remove('active');
+        } else {
+            descEl.innerHTML = '🌀 常驻标准池 | 50抽自选S(模拟跳过自选) | S角色包含六位常驻五星';
+            document.querySelector('.pool-btn[data-pool="standard"]').classList.add('active');
+            document.querySelector('.pool-btn[data-pool="limited"]').classList.remove('active');
+        }
+        updateStatsUI();
+        // 保留抽卡结果网格不变但保底已重置提醒
+        const grid = document.getElementById('resultGrid');
+        if (grid.children.length === 0 || grid.innerHTML.includes("点击「抽取」")) {
+            // nothing
+        } else {
+            // 显示切换提示但不覆盖
+        }
+        // 添加系统提示风格
+        addLogEntry({ name: "系统", rarity: "A", type: "卡池切换", desc: `切换至${currentPool === 'limited' ? '限定UP池' : '常驻池'}，保底计数已重置` });
+        renderHistoryLog();
+    }
+
+    // 事件绑定 & 启动初始化
+    function init() {
+        document.getElementById('singleDraw').addEventListener('click', singleDraw);
+        document.getElementById('tenDraw').addEventListener('click', tenDraw);
+        document.getElementById('resetBtn').addEventListener('click', resetAll);
+        
+        // 池子按钮监听
+        document.querySelectorAll('.pool-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const pool = btn.getAttribute('data-pool');
+                switchPool(pool);
+            });
+        });
+        
+        // 初始化UI
+        updateStatsUI();
+        updateDynamicRateText();
+        renderHistoryLog();
+        document.getElementById('resultGrid').innerHTML = `<div style="grid-column:1/-1; text-align:center; color:#6F7A9A; padding: 40px;">✨ 点击「抽取」开始你的异环之旅 ✨</div>`;
+        // 设置初始描述
+        document.getElementById('poolDesc').innerHTML = '🔥 限定UP·娜娜莉 | 永不歪池 | 90抽硬保底必得当期S级「娜娜莉」';
+    }
+
+    init();
+</script>
+</body>
+</html>
